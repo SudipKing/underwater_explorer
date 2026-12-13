@@ -1,7 +1,8 @@
 // Build: node build.js [--dev]   → index.html (single self-contained file)
 // Dev-time only. The output has zero dependencies.
 const fs = require('fs'), path = require('path');
-const dev = process.argv.includes('--dev');
+// default: readable build (no minification). --min: strip GLSL whitespace + terser.
+const dev = !process.argv.includes('--min');
 const rd = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 
 function glsl(s) {
@@ -23,10 +24,10 @@ function glsl(s) {
 }
 
 (async () => {
-  let js = ['geo.js', 'atmo.js', 'life.js', 'benth.js', 'ctrl.js', 'main.js'].map(rd).join('\n');
+  let js = ['geo.js', 'world.js', 'atmo.js', 'life.js', 'benth.js', 'ctrl.js', 'main.js'].map(rd).join('\n');
   js = js.replace(/\/\*glsl\*\/`([^`]*)`/g, (m, g) => {
     if (g.includes('${')) throw new Error('interpolation in glsl literal');
-    return '`' + glsl(g) + '`';
+    return dev ? m : '`' + glsl(g) + '`';
   });
   if (!dev) {
     const r = await require('terser').minify(js, {
